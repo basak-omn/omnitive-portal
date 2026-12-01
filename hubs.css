@@ -160,4 +160,10 @@ body.collapsed:is([data-app="shipment"],[data-app="supplier"]) .sidebar-nav { ma
   font-weight: 100 900;
   src: url(assets/fonts/inter-latin-wght-normal.woff2) format('woff2-variations');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
-}
+}.card.hub-chart-card { padding:20px; }
+.card.hub-chart-card .btn { margin-top:0; }
+.card.hub-chart-card p { min-height:0; }
+.hub-chart-card .hub-chart-head { align-items:center; }
+.hub-chart-card .hub-chart-head h2 { margin:6px 0 0; }
+.hub-barcode-label { border:1px solid #ebebeb; border-radius:8px; margin-bottom:12px; padding:12px; }
+.hub-barcode-label svg { max-width:100%; }

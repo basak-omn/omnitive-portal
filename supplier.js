@@ -31,7 +31,7 @@ const supplierModules = (() => {
     ['Stok ve Fiyat',[field('stock','Stok',{type:'number',required:true}),field('price','Satış Fiyatı',{type:'number',required:true}),field('status','Durum',{options:['Aktif','Yeni Ürün Talepleri','Revizyon Bekleyen','Arşiv']})]]
   ];
   return {
-    Panel:{icon:'dashboard',dashboard:[['Ürünler','Toplam Ürün'],['Siparişler','Toplam Sipariş'],['İade İşlemleri','Toplam İade']]},
+    Panel:{icon:'chart',title:'Dashboard',subtitle:'Bu sayfada platformun genel durumu, performansı ve temel operasyonel verileri özetlenir.',dashboard:[['Ürünler','Toplam Ürün'],['Siparişler','Toplam Sipariş'],['İade İşlemleri','Toplam İade']]},
     Ürünler:makeList('box',[['name','Ürün Adı'],['sku','SKU'],['category','Kategori'],['supplier','Tedarikçi'],['stock','Stok'],['price','Fiyat'],['status','Durum']],catalog,{
       tabs:['Tümü','Aktif','Yeni Ürün Talepleri','Revizyon Bekleyen','Arşiv'],tabKey:'status',
       search:[['name','Ürün Adı'],['sku','SKU'],['barcode','Barkod']],

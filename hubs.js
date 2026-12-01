@@ -36,6 +36,7 @@ const Hub = (() => {
   }
   function records(name=page) {
     const module=config(name);
+    if(module.sources) return module.sources.flatMap(records);
     const key=[brand,app,module.source||name].join('|');
     if(!data.has(key)) data.set(key,(config(module.source||name).rows||(()=>[]))());
     return data.get(key);
@@ -365,8 +366,15 @@ const Hub = (() => {
     const ids=id?[id]:[...view.selected];
     const rows=records().filter(row=>ids.includes(row.id));
     if(!rows.length) return;
-    dialog('Barkod Al',`<ul>${rows.map(row=>`<li>${e(row.id)} · ${e(row.tracking||'Takip numarası henüz yok')}</li>`).join('')}</ul>`,'Etiket Bilgilerini İndir',()=>{
-      download(rows.map(row=>[row.id,row.carrier,row.tracking,row.destination].filter(Boolean).join(' · ')).join('\n'),'omnitive-etiket-bilgileri.txt');
+    const labels=rows.map(row=>{
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      const code=row.tracking||row.id;
+      JsBarcode(svg,code,{format:'CODE128',width:1.4,height:44,margin:10,fontSize:12});
+      return `<article class="hub-barcode-label"><strong>${e(row.id)}</strong><p>${e(row.carrier||'')} · ${e(row.destination||'')}</p>${svg.outerHTML}</article>`;
+    }).join('');
+    dialog('Barkod Al',labels,'Etiketleri İndir',()=>{
+      const sheet=`<!doctype html><html lang="tr"><meta charset="utf-8"><title>Omnitive · Kargo Etiketleri</title><style>body{font:14px system-ui;margin:24px}.hub-barcode-label{border:1px solid #ddd;padding:12px;break-inside:avoid;margin-bottom:12px}p{margin:4px 0}</style><main>${labels}</main></html>`;
+      download(sheet,'omnitive-kargo-etiketleri.html','text/html;charset=utf-8');
     });
   }
   function upload() {

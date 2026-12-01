@@ -82,7 +82,7 @@ const shipmentModules = (() => {
     },
     Finans:{icon:'card',columns:[['name','Dönem'],['carrier','Kargo Firması'],['amount','Kargo Ücreti'],['status','Statü']],rows:()=>carriers.map((carrier,i)=>({id:String(i+1),name:'Nisan 2026',carrier,amount:'₺'+(i+1)*450,status:i%2?'Bekliyor':'Eşleşti'})),download:true},
     'Kargo Gönderi Raporu':{...base,icon:'chart',create:null,selectable:false,barcode:false,source:'Sipariş Gönderileri'},
-    'Tüm Gönderiler':{...base,icon:'bag',create:null,selectable:false,barcode:false,rows:()=>[...shipments(false),...shipments(true)]},
+    'Tüm Gönderiler':{...base,icon:'bag',create:null,selectable:false,barcode:false,sources:['Sipariş Gönderileri','İade Gönderileri']},
     'Kullanıcı Yönetimi':{icon:'user',portalPage:'Kullanıcı Yönetimi'}
   };
 })();
