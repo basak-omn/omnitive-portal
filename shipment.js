@@ -29,7 +29,7 @@ const shipmentModules = (() => {
   }
 
   const shipmentColumns = [
-    ['id','Gönderi #'],['order','Sipariş #'],['status','Statü'],['carrier','Kargo'],
+    ['id','Sipariş Gönderi #'],['order','Sipariş #'],['carrier','Kargo'],
     ['tracking','Takip No'],['origin','Sevk Yeri'],['destination','Varış Noktası']
   ];
   const sections = [
@@ -48,7 +48,7 @@ const shipmentModules = (() => {
     search:[['id','Gönderi Numarası'],['order','Sipariş Numarası'],['tracking','Takip Numarası']],
     filters:[input('status','Statü',{options:statuses}),input('carrier','Kargo Firması',{options:carriers}),input('origin','Sevk Yeri',{options:origins})],
     detailTitle:'Gönderi Detay', labels, create:'Gönderi Oluştur', download:true, barcode:true,
-    unit:'gönderi', selectable:true,
+    unit:'gönderi', selectable:true, tableStyle:'hub-shipment-table', cancelRow:true,
     prepare:(row)=>({...row,destination:[row.district,row.city].filter(Boolean).join(' / '),status:row.status||'Hazırlanıyor',carrier:row.carrier||carriers[0],date:row.date||new Date().toLocaleDateString('tr-TR'),history:row.history||['Hazırlanıyor']}),
     firstId:7200057
   };
@@ -64,10 +64,19 @@ const shipmentModules = (() => {
       sections:[...sections.slice(0,4),['İade Bilgileri','İade sebebi ve ürün bilgileri','return',['reason','product']],...sections.slice(4)]
     },
     'Kargo Firmaları':{
-      icon:'truck', columns:[['name','Kargo Firması'],['contract','Sözleşme Tipi'],['region','Hizmet Bölgesi'],['status','Durum']],
-      rows:()=>carriers.map((name,i)=>({id:String(i+1),name,contract:i%2?'Marka Sözleşmeli':'Omnitive Sözleşmeli',region:'Türkiye',status:i===5?'Pasif':'Aktif',integration:'Demo Entegrasyonu'})),
-      tabs:['Tümü','Omnitive Sözleşmeli','Marka Sözleşmeli'],tabKey:'contract', create:'Yeni Sözleşme Tanımla', compact:true,
-      fields:[['Firma Bilgileri',[input('name','Kargo Firması',{required:true,options:carriers}),input('contract','Sözleşme Tipi',{options:['Omnitive Sözleşmeli','Marka Sözleşmeli']})]],['Hizmet Bölgesi',[input('region','Hizmet Bölgesi',{required:true}),input('service','Servis Tipi',{options:['Standart','Ekspres']})]],['Entegrasyon Bilgileri',[input('integration','Entegrasyon Adı',{required:true}),input('status','Durum',{options:['Aktif','Pasif']})]]],
+      icon:'truck', columns:[['name','Firma'],['contract','Sözleşme Adı'],['services','Gönderim'],['desi','Desi'],['date','Tarih'],['status','Durum']],
+      rows:()=>[
+        ['Yurtiçi Kargo','Yurtiçi- Ana Depo','1–50','10.01.2026','Aktif','Sipariş,İade'],
+        ['Aras Kargo','Aras - İstanbul','1–50','15.02.2026','Aktif','Sipariş'],
+        ['MNG Kargo','MNG - Eski Sözleşme','0–100','20.11.2025','Pasif','Sipariş,İade'],
+        ['PTT Kargo','PTT - Uzak Bölgeler','5–200','05.03.2026','Aktif','İade'],
+        ['DHL eCommerce','DHL Genel Sözleşme','1–150','01.03.2026','Aktif','Sipariş,İade'],
+        ['Horoz Lojistik','Horoz Ağır Taşıma','30–500','05.03.2026','Aktif','Sipariş,İade'],
+        ['HepsiJet','HepsiJet Standart','0–100','10.03.2026','Aktif','Sipariş,İade']
+      ].map(([name,contract,desi,date,status,services],i)=>({id:String(i+1),name,contract,desi,date,status,services,region:'Türkiye',integration:'Demo Entegrasyonu'})),
+      subtitle:'Kargo firması sözleşmelerini yönetin', create:'Yeni Sözleşme',formTitle:'Yeni Sözleşme Tanımla',
+      createPrimary:true,download:true,tableStyle:'hub-carrier-table',inlineStatus:true,carrierActions:true, hidePagination:true,
+      fields:[['Firma Bilgileri',[input('name','Kargo Firması',{required:true}),input('contract','Sözleşme Adı',{required:true}),input('desi','Desi Aralığı',{placeholder:'Örn. 1–50'}),input('services','Gönderim',{options:['Sipariş,İade','Sipariş','İade']})]],['Hizmet Bölgesi',[input('region','Hizmet Bölgesi',{required:true}),input('service','Servis Tipi',{options:['Standart','Ekspres']})]],['Entegrasyon Bilgileri',[input('integration','Entegrasyon Adı',{required:true}),input('status','Durum',{options:['Aktif','Pasif']})]]],
       formHint:'Firma, hizmet bölgesi ve entegrasyon bilgilerini tamamlayarak yeni sözleşmenizi oluşturun.', wizard:true
     },
     'Stok Merkezleri':{
@@ -81,8 +90,8 @@ const shipmentModules = (() => {
       create:'Yeni Kural',fields:[['Yönlendirme Kuralı',[input('name','Kural Adı',{required:true}),input('region','Hizmet Bölgesi',{required:true}),input('carrier','Kargo Firması',{options:carriers}),input('status','Durum',{options:['Aktif','Pasif']})]]]
     },
     Finans:{icon:'card',columns:[['name','Dönem'],['carrier','Kargo Firması'],['amount','Kargo Ücreti'],['status','Statü']],rows:()=>carriers.map((carrier,i)=>({id:String(i+1),name:'Nisan 2026',carrier,amount:'₺'+(i+1)*450,status:i%2?'Bekliyor':'Eşleşti'})),download:true},
-    'Kargo Gönderi Raporu':{...base,icon:'chart',create:null,selectable:false,barcode:false,source:'Sipariş Gönderileri'},
-    'Tüm Gönderiler':{...base,icon:'bag',create:null,selectable:false,barcode:false,sources:['Sipariş Gönderileri','İade Gönderileri']},
+    'Kargo Gönderi Raporu':{...base,icon:'chart',create:null,selectable:false,barcode:false,source:'Sipariş Gönderileri',cancelRow:false},
+    'Tüm Gönderiler':{...base,icon:'bag',create:null,selectable:false,barcode:false,sources:['Sipariş Gönderileri','İade Gönderileri'],cancelRow:false},
     'Kullanıcı Yönetimi':{icon:'user',portalPage:'Kullanıcı Yönetimi'}
   };
 })();

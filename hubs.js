@@ -1,33 +1,26 @@
 const Hub = (() => {
-  const paths = {
-    brand:'<ellipse cx="8" cy="12" rx="5" ry="7"/><ellipse cx="12" cy="12" rx="6" ry="8"/><ellipse cx="15" cy="12" rx="7" ry="9"/>',
-    dashboard:'<circle cx="12" cy="12" r="9"/><path d="m9 15 6-6m-7 3H6m6-4V6"/>',
-    box:'<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5m8 4.5v9"/>',
-    return:'<path d="M9 6 4 11l5 5m-5-5h10a5 5 0 0 1 0 10H7"/>',
-    truck:'<path d="M3 5h12v12H3zM15 9h4l3 4v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
-    archive:'<path d="M3 5h18v4H3zM5 9v11h14V9M10 13h4"/>',
-    user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
-    card:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18m-6 6h3"/>',
-    route:'<path d="M5 18V8a3 3 0 0 1 6 0v8a3 3 0 0 0 6 0V6m-3 3 3-3 3 3"/><circle cx="5" cy="19" r="2"/>',
-    chart:'<path d="M4 4v16h16M7 15l5-5 4 2 5-6"/>',
-    bag:'<path d="M4 7h16l1 14H3L4 7Zm4 3V6a4 4 0 0 1 8 0v4"/>',
-    file:'<path d="M6 3h9l4 4v14H6zM9 11h7m-7 4h7m-7 3h4"/>',
-    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
-    pin:'<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
-    check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
-    search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
-    filter:'<path d="M3 6h18M6 12h12m-9 6h6"/>',
-    back:'<path d="m14 6-6 6 6 6"/>',next:'<path d="m9 6 6 6-6 6"/>',
-    down:'<path d="m6 9 6 6 6-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',
-    download:'<path d="M12 4v14m-5-5 5 5 5-5"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',
-    barcode:'<path d="M4 5v14M7 5v14m3-14v14m2-14v14m4-14v14m2-14v14m2-14v14"/>',
-    grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'
+  const icons = {
+    dashboard:'dashboard-2-line', box:'box-3-line', return:'arrow-go-back-line',
+    truck:'truck-line', archive:'archive-line', user:'user-line', card:'bank-card-line',
+    route:'route-line', chart:'line-chart-line', bag:'shopping-bag-3-line',
+    basket:'shopping-basket-line', file:'file-list-3-line', clock:'time-line',
+    pin:'map-pin-line', check:'checkbox-circle-line', search:'search-2-line',
+    filter:'filter-3-line', back:'arrow-left-s-line', next:'arrow-right-s-line',
+    down:'arrow-down-s-line', plus:'add-line', download:'arrow-down-line', close:'close-line',
+    barcode:'barcode-line', grid:'apps-2-line', tree:'node-tree', tag:'price-tag-3-line',
+    prohibit:'prohibited-2-line', percent:'percent-line', settings:'settings-2-line',
+    shield:'shield-check-line', support:'headphone-line', edit:'pencil-line',
+    image:'image-line', info:'information-line', logout:'logout-box-r-line'
   };
-  const icon = (key) => `<svg class="hub-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[key]||paths.grid}</svg>`;
+  function icon(key) {
+    if(key==='brand') return '<svg class="hub-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><ellipse cx="8" cy="12" rx="5" ry="7"/><ellipse cx="12" cy="12" rx="6" ry="8"/><ellipse cx="15" cy="12" rx="7" ry="9"/></svg>';
+    return `<img class="hub-icon" src="assets/icons/${icons[key]||icons.grid}.svg" alt="">`;
+  }
   const data = new Map();
+  const requestTypes=['Yeni Ürün Talepleri','Güncelleme Talepleri','Fiyat Talepleri'];
   let view;
   const reset = () => {
-    view={query:'',searchKey:'',filters:{},tab:0,day:1,size:7,selected:new Set(),id:null,form:false,step:0,draft:{},notice:''};
+    view={query:'',searchKey:'',filters:{},tab:0,day:1,size:7,selected:new Set(),id:null,form:false,step:0,draft:{},notice:'',requestType:0,comparison:false};
   };
   reset();
 
@@ -51,6 +44,7 @@ const Hub = (() => {
   }
   function show(id) {
     view.id=id;
+    view.comparison=false;
     view.form=false;
     view.notice='';
     render();
@@ -65,25 +59,31 @@ const Hub = (() => {
     render();
     window.scrollTo(0,0);
   }
+  function isProductRequest(row) {
+    return config().catalog&&row?.requestType&&row.status!=='Aktif';
+  }
   function title() {
     const module=config();
     const row=view.id?current():null;
     if(view.form) return e(view.id?module.edit||'Düzenle':module.formTitle||module.create);
     if(!row) return e(module.title||page);
+    if(isProductRequest(row)) return 'Yeni Ürün Talebi';
     const title=module.detailTitle||row.name||page;
     return e(title)+(module.statuses?` · ${e(row.id)} ${badge(row.status)}`:'');
   }
   function subtitle() {
     const module=config();
     if(view.form) return e(module.formHint||'Kayıt bilgilerini girin.');
+    if(view.id&&isProductRequest(current())) return 'Talep ID: #'+e(view.id);
     if(view.id) return e([current()?.date,current()?.id].filter(Boolean).join(' · '));
+    if(module.catalog&&view.tab) return requestTypes[view.requestType];
     if(module.subtitle) return e(module.subtitle);
     if(module.columns) return `<span id="hub-count">${filtered().length}</span> ${module.unit||'kayıt'} listeleniyor`;
     return e(brand);
   }
   const headingIcon = () => view.id||view.form
     ? `<button class="circle hub-head-icon" aria-label="${view.form&&view.id?'Detaya dön':'Listeye dön'}" onclick="Hub.back()">${icon('back')}</button>`
-    : `<span class="circle hub-head-icon">${icon(config().icon)}</span>`;
+    : `<span class="circle hub-head-icon">${icon(config().catalog?'settings':config().icon)}</span>`;
   function back() {
     if(view.form&&view.id) return show(view.id);
     setList();
@@ -94,6 +94,9 @@ const Hub = (() => {
     const module=config();
     if(view.form||module.portalPage) return '';
     if(view.id) {
+      if(isProductRequest(current())) {
+        return `<div class="hub-actions">${badge(current().status)} ${riskBadge(current())}</div>`;
+      }
       const options=[
         module.statuses?button('Statü Güncelleme','Hub.changeStatus()'): '',
         module.fields?button('Düzenle','Hub.edit()'): '',
@@ -103,8 +106,9 @@ const Hub = (() => {
         ${options?`<details class="hub-dropdown"><summary class="btn">Diğer İşlemler ${icon('down')}</summary><div>${options}</div></details>`:''}</div>`;
     }
     return `<div class="hub-actions">
-      ${module.create?button(module.create,module.upload?'Hub.upload()':'Hub.form()','plus'):''}
-      ${module.download?button(module.downloadLabel||'CSV Olarak İndir','Hub.csv()','download',module.downloadLabel?'primary':''):''}
+      ${module.download&&module.createPrimary?button('CSV Olarak İndir','Hub.csv()','download'):''}
+      ${module.create?button(module.create,module.upload?'Hub.upload()':'Hub.form()','plus',module.createPrimary?(module.catalog?'primary hub-plus-first':'primary'):''):''}
+      ${module.download&&!module.createPrimary?button(module.downloadLabel||'CSV Olarak İndir','Hub.csv()','download',module.downloadLabel?'primary':''):''}
       ${module.barcode?`<button class="btn" id="hub-print" onclick="Hub.barcode()" ${!view.selected.size?'disabled':''}>Barkod Al</button>`:''}
     </div>`;
   }
@@ -112,6 +116,7 @@ const Hub = (() => {
   const lower = (text) => String(text??'').toLocaleLowerCase('tr');
   const statusClass = (text) => {
     if(/teslim edildi|aktif|tamamlandı|eşleşti|onaylandı|ödendi/i.test(text)&&!/pasif/i.test(text)) return 'green';
+    if(/revize/i.test(text)) return 'orange';
     if(/iptal|edilemedi|reddedildi|hatalı/i.test(text)) return 'red';
     if(/yolda|dağıtım|işleniyor/i.test(text)) return 'blue';
     if(/hazırlan|bekli|talep/i.test(text)) return 'amber';
@@ -123,7 +128,8 @@ const Hub = (() => {
     const term=lower(view.query.trim());
     const searchKeys=view.searchKey?[view.searchKey]:module.search?[module.search[0][0]]:module.columns.map(([key])=>key);
     return records().filter(row=>
-      (!module.tabKey||(!view.tab&&!module.filterFirstTab)||row[module.tabKey]===module.tabs[view.tab])
+      (!module.catalog||(view.tab?row.status!=='Aktif'&&row.requestType===requestTypes[view.requestType]:row.status==='Aktif'))
+      && (!module.tabKey||(!view.tab&&!module.filterFirstTab)||row[module.tabKey]===module.tabs[view.tab])
       && (!term||searchKeys.some(key=>lower(row[key]).includes(term)))
       && Object.entries(view.filters).every(([key,val])=>!val||row[key]===val)
     );
@@ -134,6 +140,8 @@ const Hub = (() => {
   }
   function tab(index) {
     view.tab=index;
+    view.requestType=0;
+    view.filters={};
     view.day=1;
     view.selected.clear();
     view.notice='';
@@ -157,13 +165,73 @@ const Hub = (() => {
     if(count) count.textContent=filtered().length;
     syncSelection();
   }
+  function inlineFilter(key,label,options) {
+    return `<select aria-label="${label}" onchange="Hub.setFilter('${key}',this.value)">
+      <option value="">${label}</option>${options.map(option=>`<option ${view.filters[key]===option?'selected':''}>${e(option)}</option>`).join('')}
+    </select>`;
+  }
+  function setFilter(key,value) {
+    view.filters[key]=value;
+    view.day=1;
+    results();
+  }
+  function requestType(index) {
+    view.requestType=index;
+    view.day=1;
+    view.selected.clear();
+    render();
+  }
   function filterBar() {
     const module=config();
-    return `<div class="hub-filter">
+    const typeTabs=module.catalog?`<div class="hub-subtabs">${(view.tab?requestTypes:['Tüm Ürünler']).map((name,i)=>`<button type="button" class="btn" aria-pressed="${i===view.requestType}" onclick="Hub.requestType(${i})">${name}</button>`).join('')}</div>`:'';
+    return typeTabs+`<div class="hub-filter ${module.tableStyle||''}">
       ${module.search?`<select aria-label="Arama alanı" onchange="Hub.searchKey(this.value)">${module.search.map(([key,label])=>`<option value="${key}" ${key===view.searchKey?'selected':''}>${e(label)}</option>`).join('')}</select>`:''}
       <label class="hub-search grow">${icon('search')}<input aria-label="Ara" type="search" value="${e(view.query)}" placeholder="Search..." oninput="Hub.query(this.value)"></label>
-      ${module.filters||module.columns.some(([key])=>key==='status')?button('Filtre','Hub.filters()','filter'):''}
+      ${module.inlineStatus||module.catalog&&view.tab?inlineFilter('status','Tüm Durumlar',module.catalog?['Onay bekliyor','Revize','Onaylandı','Reddedildi']:['Aktif','Pasif']):''}
+      ${module.catalog?inlineFilter('supplier','Tüm Tedarikçiler',[...new Set(records().map(row=>row.supplier).filter(Boolean))]):''}
+      ${!module.inlineStatus&&(module.filters||module.columns.some(([key])=>key==='status'))?button('Filtre','Hub.filters()','filter','hub-icon-first'):''}
+      ${module.catalog?button('Dışa Aktar','Hub.csv()','download','hub-icon-first'):''}
     </div>`;
+  }
+  function columns() {
+    const module=config();
+    return module.catalog&&view.tab?module.requestColumns:module.columns;
+  }
+  function tableCell(row,key,index) {
+    const module=config();
+    if(index===0) {
+      const product=module.catalog?`<span class="hub-product-image">${icon('image')}</span>`:'';
+      const code=module.catalog?`<small>${e(row.barcode||row.sku)}</small>`:'';
+      return `<button class="hub-link ${module.catalog?'hub-product-link':''}" onclick="Hub.show('${e(row.id)}')">${product}<span>${e(row[key])}${code}</span></button>`;
+    }
+    if(key==='services') return ['Sipariş','İade'].map((service,i)=>`<span class="hub-badge ${row.services?.split(',').includes(service)?i?'purple':'green':'gray'}">${service}</span>`).join(' ');
+    if(key==='status') return badge(row[key]);
+    if(module.catalog&&key==='stock') return `${e(row[key]||'—')} ${icon('info')}`;
+    if(module.catalog&&key==='price') return row[key]?`${e(row[key])} ₺’den başlayan`:'—';
+    if(module.carrierActions&&key==='desi') return row[key]?`${e(row[key])} desi`:'—';
+    return e(row[key]||'—');
+  }
+  function rowActions(row,key) {
+    const module=config();
+    const action=(label,fn,name)=>`<button class="hub-action-icon" aria-label="${e(label)}" onclick="Hub.${fn}('${e(row.id)}')">${icon(name)}</button>`;
+    if(module.carrierActions) return action('Düzenle '+row[key],'form','edit')+action(row.status==='Aktif'?'Pasife al':'Aktifleştir','toggleCarrier',row.status==='Aktif'?'prohibit':'check');
+    if(module.catalog) return '';
+    const barcode=module.barcode?action('Barkod '+row.id,'barcode','barcode'):'';
+    return barcode+(module.cancelRow?action('Gönderiyi iptal et '+row.id,'cancelRow','close'):action('Detay '+row[key],'show','next'));
+  }
+  function toggleCarrier(id) {
+    const row=records().find(record=>record.id===id);
+    row.status=row.status==='Aktif'?'Pasif':'Aktif';
+    results();
+  }
+  function cancelRow(id) {
+    const row=records().find(record=>record.id===id);
+    dialog('Gönderiyi iptal et',`<p>${e(id)} numaralı gönderiyi iptal etmek istiyor musunuz?</p>`,'İptal Et',()=>{
+      row.status='İptal Edildi';
+      row.history=[...(row.history||[]),row.status];
+      view.selected.delete(id);
+      results();
+    });
   }
   function visibleRows() {
     const rows=filtered();
@@ -174,7 +242,8 @@ const Hub = (() => {
   function listing() {
     const module=config();
     const rows=visibleRows();
-    const keyIndex=module.columns[0][0];
+    const fields=columns();
+    const keyIndex=fields[0][0];
     if(!rows.length) {
       if(module.emptyAction&&!view.query) return `<div class="hub-empty hub-empty-action">${icon(module.icon)}<h2>${module.create}</h2><p>${module.subtitle}</p>${button(module.create,'Hub.form()','plus','primary')}</div>`;
       return '<div class="hub-empty">Kayıt bulunamadı.</div>';
@@ -185,15 +254,14 @@ const Hub = (() => {
         <div class="hub-panel-content">${values(row,Object.keys(row))}<p style="margin-top:16px">${button('Düzenle',`Hub.form('${e(row.id)}')`)}</p></div>
       </details>`).join('')}</div>${pagination()}`;
     }
-    return `<div class="hub-table ${module.compact?'compact':''}"><table>
+    return `<div class="hub-table ${module.compact?'compact':''} ${module.tableStyle||''}"><table>
       <thead><tr>${module.selectable?'<th class="hub-check"><input type="checkbox" id="hub-check-all" aria-label="Sayfadaki kayıtları seç" onchange="Hub.selectAll(this.checked)"></th>':''}
-      ${module.columns.map(([,label])=>`<th scope="col">${e(label)}</th>`).join('')}<th scope="col"><span class="hub-visually-hidden">İşlemler</span></th></tr></thead>
+      ${fields.map(([,label])=>`<th scope="col">${e(label)}</th>`).join('')}${module.catalog?'':'<th scope="col"><span class="hub-visually-hidden">İşlemler</span></th>'}</tr></thead>
       <tbody>${rows.map(row=>`<tr>
         ${module.selectable?`<td class="hub-check"><input type="checkbox" data-hub-row="${e(row.id)}" aria-label="${e(row.id)} seç" onchange="Hub.select(this.dataset.hubRow,this.checked)" ${view.selected.has(row.id)?'checked':''}></td>`:''}
-        ${module.columns.map(([key],i)=>`<td>${i===0?`<button class="hub-link" onclick="Hub.show('${e(row.id)}')">${e(row[key])}</button>`:key==='status'?badge(row[key]):e(row[key]||'—')}</td>`).join('')}
-        <td class="hub-row-actions">${module.barcode?`<button class="hub-action-icon" aria-label="Barkod ${e(row.id)}" onclick="Hub.barcode('${e(row.id)}')">${icon('barcode')}</button>`:''}
-          <button class="hub-action-icon" aria-label="Detay ${e(row[keyIndex])}" onclick="Hub.show('${e(row.id)}')">${icon('next')}</button></td>
-      </tr>`).join('')}</tbody></table></div>${pagination()}`;
+        ${fields.map(([key],i)=>`<td>${tableCell(row,key,i)}</td>`).join('')}
+        ${module.catalog?'':`<td class="hub-row-actions">${rowActions(row,keyIndex)}</td>`}
+      </tr>`).join('')}</tbody></table></div>${module.hidePagination?'':pagination()}`;
   }
   function pagination() {
     const total=Math.max(1,Math.ceil(filtered().length/view.size));
@@ -240,12 +308,77 @@ const Hub = (() => {
   function values(row,keys) {
     return `<dl class="hub-values">${keys.map(key=>`<div><dt>${e(fieldLabel(key))}</dt><dd>${key==='status'?badge(row[key]||'—'):e(Array.isArray(row[key])?row[key].join(' → '):row[key]||'—')}</dd></div>`).join('')}</dl>`;
   }
+  function words(text) {
+    return lower(text).split(/[^\p{L}\p{N}]+/u).filter(word=>/\p{L}/u.test(word));
+  }
+  function similarProducts(request) {
+    const nameWords=words(request.name);
+    return records().filter(product=>product.status==='Aktif').map(product=>{
+      const matches=words(product.name).filter(word=>nameWords.includes(word)).length;
+      const nameScore=Math.min(100,Math.round(matches/Math.max(nameWords.length,1)*100));
+      const attributeScore=Number(product.color===request.color)*50+Number(product.size===request.size)*50;
+      const sameCategory=product.category===request.category;
+      const sameBrand=product.brand===request.brand;
+      const score=Math.round(nameScore*.4+attributeScore*.3+Number(sameCategory)*20+Number(sameBrand)*10);
+      return {product,nameScore,attributeScore,sameBrand,sameCategory,score};
+    }).sort((a,b)=>b.score-a.score).slice(0,8);
+  }
+  function riskBadge(row) {
+    const score=similarProducts(row)[0]?.score||0;
+    return `<span class="hub-badge ${score>=70?'red':score>=40?'orange':'green'}">${score>=70?'Yüksek Risk':score>=40?'Orta Risk':'Düşük Risk'}</span>`;
+  }
+  function progress(value) {
+    return `<div class="hub-similarity"><progress value="${value}" max="100">${value}%</progress><small>${value}%</small></div>`;
+  }
+  function productRequest(row,details) {
+    const related=similarProducts(row);
+    const tabs=`<div class="hub-tabs" role="tablist">
+      <button role="tab" aria-selected="${!view.comparison}" onclick="Hub.compareTab(false)">Yeni Ürün Talebi</button>
+      <button role="tab" aria-selected="${view.comparison}" onclick="Hub.compareTab(true)">Benzer Ürünler <span class="hub-count-badge">${related.length}</span></button></div>`;
+    const table=`<div class="hub-table hub-comparison-table"><table><thead><tr>${['Ürün Adı','Benzerlik Oranı','İsim','Özellik','Marka','Kategori',''].map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>
+      ${related.map(({product,nameScore,attributeScore,sameBrand,sameCategory,score})=>`<tr>
+        <td><div class="hub-product-link"><span class="hub-product-image">${icon('image')}</span><span>${e(product.name)}<small>${e(product.barcode)}</small></span></div></td>
+        <td><span class="hub-badge ${score>=70?'red':score>=40?'orange':'green'}">${score>=70?'Yüksek':score>=40?'Orta':'Düşük'} ${score}%</span></td>
+        <td>${progress(nameScore)}</td><td>${progress(attributeScore)}</td>
+        <td class="${sameBrand?'hub-match':''}">${sameBrand?'Aynı':'Farklı'}</td><td class="${sameCategory?'hub-match':''}">${sameCategory?'Aynı':'Farklı'}</td>
+        <td>${button('Karşılaştır',`Hub.compare('${e(product.id)}')`)}</td>
+      </tr>`).join('')}</tbody></table></div>`;
+    return tabs+(view.comparison?table:details)+`<footer class="hub-review-actions hub-controls">
+      ${button('Düzenle','Hub.edit()')}
+      ${button('Revize İste',"Hub.review('Revize')")}
+      ${button('Reddet',"Hub.review('Reddedildi')",'','hub-danger')}
+      ${button('Kabul Et',"Hub.review('Aktif')",'','primary')}
+    </footer>`;
+  }
+  function compareTab(showTable) {
+    view.comparison=showTable;
+    render();
+  }
+  function compare(id) {
+    const product=records().find(row=>row.id===id);
+    const request=current();
+    dialog('Ürünleri Karşılaştır',`<div class="hub-compare-values">${[request,product].map((row,i)=>`<section><h3>${i?'Benzer Ürün':'Yeni Ürün Talebi'}</h3>${values(row,['name','brand','category','color','size'])}</section>`).join('')}</div>`,'Tamam',()=>{});
+  }
+  function review(status) {
+    const row=current();
+    const accepted=status==='Aktif';
+    const title=accepted?'Ürün Talebini Kabul Et':status==='Revize'?'Revizyon İste':'Ürün Talebini Reddet';
+    const body=accepted?`<p>${e(row.name)} aktif ürün kataloğuna eklenecek.</p>`:`<div class="fields">${field({name:'note',label:'Durum Açıklaması',type:'textarea',required:true})}</div>`;
+    dialog(title,body,accepted?'Kabul Et':'Gönder',fields=>{
+      row.status=status;
+      row.requestNote=fields.get('note')||'Onaylandı';
+      view.notice=accepted?'Ürün kataloğa eklendi.':'Talep güncellendi.';
+      if(accepted) view.comparison=false;
+      render();
+    });
+  }
   function detailView(row) {
     const module=config();
     const sections=module.sections||[['Genel Bilgiler','Kayıt bilgileri',module.icon,[...new Set([...module.columns.map(([key])=>key),...fieldsOf().map(f=>f.name)])]]];
-    return `<div class="hub-panels">${sections.map(([title,desc,glyph,keys],i)=>`<details class="hub-panel" ${sections.length===1||module.detailOpen?'open':''}>
+    const details=`<div class="hub-panels">${sections.map(([title,desc,glyph,keys],i)=>`<details class="hub-panel" ${sections.length===1||module.detailOpen?'open':''}>
       <summary><span class="circle">${icon(glyph)}</span><span class="grow"><strong>${e(title)}</strong>${i===1&&row.status?' '+badge(row.status):''}<small>${e(desc)}</small></span><span class="btn hub-chevron">${icon('down')}</span></summary>
       <div class="hub-panel-content">${values(row,keys)}</div></details>`).join('')}</div>`;
+    return isProductRequest(row)?productRequest(row,details):details;
   }
   function field(field,value='',optional=false) {
     const {name,label,type='text',placeholder='',options}=field;
@@ -313,6 +446,9 @@ const Hub = (() => {
     document.body.append(modal);
     modal.showModal();
   }
+  function support() {
+    dialog('Shipment Hub Desteği','<p>Gönderi numarasını aratarak gönderinin durumunu ve geçmişini inceleyebilirsiniz.</p>','Gönderilere Git',()=>go('shipment','Sipariş Gönderileri'));
+  }
   function filters() {
     const module=config();
     const fields=module.filters||[{name:'status',label:'Durum',options:[...new Set(records().map(row=>row.status).filter(Boolean))]}];
@@ -357,9 +493,9 @@ const Hub = (() => {
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function csv() {
-    const columns=config().columns;
+    const fields=columns();
     const cell=value=>'"'+String(value??'').replace(/^[=+@\-\t\r\n]/,"'$&").replaceAll('"','""')+'"';
-    const text=[columns.map(([,label])=>label),...filtered().map(row=>columns.map(([key])=>row[key]))].map(row=>row.map(cell).join(',')).join('\r\n');
+    const text=[fields.map(([,label])=>label),...filtered().map(row=>fields.map(([key])=>row[key]))].map(row=>row.map(cell).join(',')).join('\r\n');
     download('\uFEFF'+text,'omnitive-'+page.toLocaleLowerCase('tr').replaceAll(' ','-')+'.csv','text/csv;charset=utf-8');
   }
   function barcode(id=view.id) {
@@ -434,5 +570,5 @@ const Hub = (() => {
     return tabs()+notice+filterBar()+`<div id="hub-results">${listing()}</div>`;
   }
 
-  return {reset,icon,navIcon,title,subtitle,headingIcon,actions,content,query,searchKey,tab,paginate,select,selectAll,show,form,save,back,formBack,edit:()=>form(view.id),filters,changeStatus,remove,csv,barcode,upload,saveProfile};
+  return {reset,icon,navIcon,title,subtitle,headingIcon,actions,content,query,searchKey,tab,paginate,select,selectAll,show,form,save,back,formBack,edit:()=>form(view.id),filters,changeStatus,remove,csv,barcode,upload,saveProfile,setFilter,requestType,toggleCarrier,cancelRow,compareTab,compare,review,support};
 })();
