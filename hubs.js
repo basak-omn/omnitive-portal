@@ -68,12 +68,15 @@ const Hub = (() => {
     const module=config();
     const row=view.id?current():null;
     if(view.form) return e(view.id?module.edit||'Düzenle':module.formTitle||module.create);
-    return row?e(module.detailTitle||row.name||page):e(page);
+    if(!row) return e(module.title||page);
+    const title=module.detailTitle||row.name||page;
+    return e(title)+(module.statuses?` · ${e(row.id)} ${badge(row.status)}`:'');
   }
   function subtitle() {
     const module=config();
     if(view.form) return e(module.formHint||'Kayıt bilgilerini girin.');
     if(view.id) return e([current()?.date,current()?.id].filter(Boolean).join(' · '));
+    if(module.subtitle) return e(module.subtitle);
     if(module.columns) return `<span id="hub-count">${filtered().length}</span> ${module.unit||'kayıt'} listeleniyor`;
     return e(brand);
   }
@@ -100,7 +103,7 @@ const Hub = (() => {
     }
     return `<div class="hub-actions">
       ${module.create?button(module.create,module.upload?'Hub.upload()':'Hub.form()','plus'):''}
-      ${module.download?button('CSV Olarak İndir','Hub.csv()','download'):''}
+      ${module.download?button(module.downloadLabel||'CSV Olarak İndir','Hub.csv()','download',module.downloadLabel?'primary':''):''}
       ${module.barcode?`<button class="btn" id="hub-print" onclick="Hub.barcode()" ${!view.selected.size?'disabled':''}>Barkod Al</button>`:''}
     </div>`;
   }
@@ -119,7 +122,7 @@ const Hub = (() => {
     const term=lower(view.query.trim());
     const searchKeys=view.searchKey?[view.searchKey]:module.search?[module.search[0][0]]:module.columns.map(([key])=>key);
     return records().filter(row=>
-      (!module.tabKey||!view.tab||row[module.tabKey]===module.tabs[view.tab])
+      (!module.tabKey||(!view.tab&&!module.filterFirstTab)||row[module.tabKey]===module.tabs[view.tab])
       && (!term||searchKeys.some(key=>lower(row[key]).includes(term)))
       && Object.entries(view.filters).every(([key,val])=>!val||row[key]===val)
     );
@@ -170,7 +173,10 @@ const Hub = (() => {
     const module=config();
     const rows=visibleRows();
     const keyIndex=module.columns[0][0];
-    if(!rows.length) return '<div class="hub-empty">Kayıt bulunamadı.</div>';
+    if(!rows.length) {
+      if(module.emptyAction&&!view.query) return `<div class="hub-empty hub-empty-action">${icon(module.icon)}<h2>${module.create}</h2><p>${module.subtitle}</p>${button(module.create,'Hub.form()','plus','primary')}</div>`;
+      return '<div class="hub-empty">Kayıt bulunamadı.</div>';
+    }
     if(module.layout==='cards') {
       return `<div class="hub-card-list">${rows.map(row=>`<details class="hub-panel">
         <summary><span class="circle">${icon(module.icon)}</span><span class="grow"><strong>${e(row[keyIndex])}</strong><small>${e(row.location)}</small></span>${badge(row.status)}<span class="hub-chevron">${icon('down')}</span></summary>
@@ -235,7 +241,7 @@ const Hub = (() => {
   function detailView(row) {
     const module=config();
     const sections=module.sections||[['Genel Bilgiler','Kayıt bilgileri',module.icon,[...new Set([...module.columns.map(([key])=>key),...fieldsOf().map(f=>f.name)])]]];
-    return `<div class="hub-panels">${sections.map(([title,desc,glyph,keys],i)=>`<details class="hub-panel" ${sections.length===1?'open':''}>
+    return `<div class="hub-panels">${sections.map(([title,desc,glyph,keys],i)=>`<details class="hub-panel" ${sections.length===1||module.detailOpen?'open':''}>
       <summary><span class="circle">${icon(glyph)}</span><span class="grow"><strong>${e(title)}</strong>${i===1&&row.status?' '+badge(row.status):''}<small>${e(desc)}</small></span><span class="btn hub-chevron">${icon('down')}</span></summary>
       <div class="hub-panel-content">${values(row,keys)}</div></details>`).join('')}</div>`;
   }
@@ -373,12 +379,45 @@ const Hub = (() => {
       render();
     });
   }
+  const profiles=new Map();
+  function profileView() {
+    const profile=profiles.get(brand)||{name:'Demo Kullanıcı',email:'demo@omnitive.com',language:'Türkçe'};
+    return `<form class="hub-form" onsubmit="Hub.saveProfile(event)">
+      <fieldset><legend>Profil Ayarları</legend><div class="fields">
+        ${field({name:'name',label:'Ad Soyad',required:true},profile.name)}
+        ${field({name:'email',label:'E-posta',type:'email',required:true},profile.email)}
+        ${field({name:'language',label:'Arayüz Dili',options:['Türkçe','English']},profile.language)}
+      </div></fieldset><div class="hub-controls"><button class="btn primary">Kaydet</button></div>
+      ${view.notice?`<p role="status">${e(view.notice)}</p>`:''}</form>`;
+  }
+  function saveProfile(ev) {
+    ev.preventDefault();
+    profiles.set(brand,Object.fromEntries(new FormData(ev.currentTarget)));
+    view.notice='Profil bilgileri kaydedildi.';
+    render();
+  }
   function dashboard(module) {
+    if(app==='supplier') {
+      const summary=[['Zamanlı Teslimat','%94.2','check'],['Ortalama Teslim Süresi','2.3 Gün','clock'],['İade Oranı','%3.8','return'],['Bekleyen İadeler',records('İade İşlemleri').filter(row=>row.status==='Onay Bekliyor').length+' Adet','box']];
+      return `<div class="hub-kpis">${summary.map(([label,value,glyph])=>`<article>${icon(glyph)}<p>${label}</p><h2>${value}</h2></article>`).join('')}</div>
+        <h2 class="hub-section-heading">Finans</h2>
+        <section class="card hub-chart-card"><div class="hub-chart-head"><div class="grow"><p>Toplam Gelir</p><h2>₺12.774</h2></div>
+          ${button("Finans’a Git","go('supplier','Finans Özet')",'next')}</div>
+          <p>Gelir Trendi · Son 8 gün</p>
+          <div class="hub-trend"><svg viewBox="0 0 700 110" preserveAspectRatio="none" role="img" aria-label="Son 8 günlük demo gelir trendi"><polyline points="0,91 20,91 75,28 125,28 165,60 205,60 250,82 280,82 325,60 395,60 440,28 495,28 546,60 576,60 660,28 700,28"/></svg></div>
+          <div class="hub-chart-days">${['Çar','Per','Cum','Cmt','Paz','Pzt','Sal','Çar'].map(day=>`<span>${day}</span>`).join('')}</div></section>
+        <div class="hub-dashboard-grid">${module.dashboard.slice(1).map(([name,label],i)=>`<section class="card hub-chart-card"><div class="hub-chart-head"><div class="grow"><p>${label}</p><h2>${records(name).length}</h2></div>
+        ${button('Görüntüle',`go('supplier','${name}')`,'next')}</div><div class="hub-arc ${i?'returns':''}" aria-hidden="true"></div>
+        <div class="hub-chart-days">${[...new Set(records(name).map(row=>row.status))].map(status=>badge(status)).join('')}</div></section>`).join('')}</div>
+        <h2 class="hub-section-heading">Ürünler</h2>
+        <section class="card hub-chart-card"><div class="hub-chart-head"><div class="grow"><p>Toplam Ürün</p><h2>${records('Ürünler').length}</h2></div>${button('Ürünlere Git',"go('supplier','Ürünler')",'next')}</div></section>`;
+    }
     return `<div class="hub-overview">${module.dashboard.map(([name,label])=>`<section class="card"><p>${e(label)}</p><h2>${records(name).length}</h2>${button('Görüntüle',`go('${app}','${name}')`,'next')}</section>`).join('')}</div>`;
   }
   function content() {
     const module=config();
     if(module.portalPage) return management();
+    if(module.profile) return profileView();
     const notice=view.notice?`<p class="hub-notice" role="status">${e(view.notice)}</p>`:'';
     if(view.form) return formView();
     if(view.id) return notice+detailView(current());
@@ -386,5 +425,5 @@ const Hub = (() => {
     return tabs()+notice+filterBar()+`<div id="hub-results">${listing()}</div>`;
   }
 
-  return {reset,icon,navIcon,title,subtitle,headingIcon,actions,content,query,searchKey,tab,paginate,select,selectAll,show,form,save,back,formBack,edit:()=>form(view.id),filters,changeStatus,remove,csv,barcode,upload};
+  return {reset,icon,navIcon,title,subtitle,headingIcon,actions,content,query,searchKey,tab,paginate,select,selectAll,show,form,save,back,formBack,edit:()=>form(view.id),filters,changeStatus,remove,csv,barcode,upload,saveProfile};
 })();
