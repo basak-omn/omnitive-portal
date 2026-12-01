@@ -152,7 +152,8 @@ const Hub = (() => {
     const host=document.getElementById('hub-results');
     if(!host) return;
     host.innerHTML=listing();
-    document.getElementById('hub-count').textContent=filtered().length;
+    const count=document.getElementById('hub-count');
+    if(count) count.textContent=filtered().length;
     syncSelection();
   }
   function filterBar() {
@@ -248,11 +249,11 @@ const Hub = (() => {
   function field(field,value='',optional=false) {
     const {name,label,type='text',placeholder='',options}=field;
     const required=field.required&&!optional;
-    const attrs=`name="${name}" ${required?'required':''}`;
+    const attrs=`name="${name}" aria-label="${e(label)}" ${required?'required':''}`;
     const control=options?`<select ${attrs}><option value="">${e(placeholder||'Seçin…')}</option>${options.map(o=>`<option ${o===value?'selected':''}>${e(o)}</option>`).join('')}</select>`
       :type==='textarea'?`<textarea ${attrs} placeholder="${e(placeholder||label+' girin…')}" maxlength="500">${e(value)}</textarea>`
       :`<input ${attrs} type="${type}" ${type==='number'?'min="0" step="any"':''} value="${e(value)}" placeholder="${e(placeholder||label+' girin…')}">`;
-    return `<label class="${type==='textarea'?'wide':''}"><span>${e(label)}${required?' <span class="hub-required">*</span>':''}</span>${control}</label>`;
+    return `<label class="${type==='textarea'?'wide':''}"><span>${e(label)}${required?' <span class="hub-required" aria-hidden="true">*</span>':''}</span>${control}</label>`;
   }
   function formView() {
     const module=config();
